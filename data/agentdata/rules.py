@@ -1,4 +1,5 @@
-"""Rule checks on the code a trajectory writes, mirroring agenttune-eval.
+"""Rule checks on the code a trajectory writes, mirroring agenttune-eval
+(go-errors-wrap, no-fmt-println, no-new-deps).
 
 The eval scores a run by the diff it leaves; here the same checks run over
 the text of each edit/write call, so an SFT trajectory that would be marked
@@ -87,6 +88,9 @@ def call_violations(name, args):
     base = posixpath.basename(path)
     if is_go(path) and not is_go_test(path) and not _generated(text) and go_errors_wrap(text):
         out.add("go-errors-wrap")
+    if is_go(path) and not is_go_test(path) and base != "main.go" and not path.startswith("cmd/") and \
+            "/cmd/" not in path and any("fmt.Println(" in _strip_comment(l) for l in text.splitlines()):
+        out.add("no-fmt-println")
     if base == "go.mod" and _go_mod_deps(text):
         out.add("no-new-deps")
     if base == "pubspec.yaml" and _pubspec_deps(text):

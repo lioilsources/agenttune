@@ -383,3 +383,37 @@ class SynthGo(unittest.TestCase):
         self.assertEqual(chosen["tool_calls"][0]["function"]["name"], "write")
         self.assertEqual(len(prompt), 2)
         self.assertEqual(rules.violations([rej]), {"go-errors-wrap"})
+
+
+class History(unittest.TestCase):
+    def test_commit_to_trajectory_and_tests_pair(self):
+        from agentdata import history
+        with tempfile.TemporaryDirectory() as d:
+            r = Path(d) / "demo"
+            r.mkdir()
+            run = lambda *a: subprocess.run(["git", "-C", str(r), *a], capture_output=True, text=True, check=True).stdout
+            run("init", "-q", "-b", "main")
+            (r / "a.go").write_text("package a\n\nfunc F() int {\n\treturn 1\n}\n")
+            run("add", "a.go")
+            run("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "init")
+            (r / "a.go").write_text("package a\n\nfunc F() int {\n\treturn 2\n}\n")
+            (r / "a_test.go").write_text('package a\n\nimport "testing"\n\nfunc TestF(t *testing.T) {\n'
+                                         '\tif F() != 2 {\n\t\tt.Fatal("want 2")\n\t}\n}\n')
+            run("add", "a.go", "a_test.go")
+            run("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "F returns two now")
+            sha, parents, subject, files = next(history.commits(r, 10))
+            (msgs, code, tests), why = history.trajectory(r, sha, parents[0], subject)
+            self.assertIsNone(why)
+            self.assertEqual((code, tests), (["a.go"], ["a_test.go"]))
+            edits = msgs[3]
+            self.assertEqual([c["function"]["name"] for c in edits["tool_calls"]], ["edit", "write"])
+            self.assertTrue(history.has_asserting_test(edits))
+            rej = history.without_tests(edits)
+            self.assertEqual([c["function"]["name"] for c in rej["tool_calls"]], ["edit"])
+            self.assertEqual(msgs[-1]["role"], "assistant")
+
+    def test_no_fmt_println(self):
+        self.assertEqual(rules.violations([call("write", filePath="srv/a.go", content='\tfmt.Println("x")\n')]),
+                         {"no-fmt-println"})
+        self.assertEqual(rules.violations([call("write", filePath="cmd/x/main.go", content='\tfmt.Println("x")\n')]),
+                         set())
