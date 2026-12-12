@@ -99,6 +99,14 @@ Thinking bloky se zahazují.
    python3 data/synth_go.py --dev-root <složka s repy> --tasks evals/tasks --out data/out --private data/config.private.json
    ```
 
-SFT trajektorie, která porušuje `go-errors-wrap` nebo `no-new-deps` (stejné kontroly jako eval, `agentdata/rules.py`), do SFT nejde. Vypnout jde přes `--no-rule-filter`.
+6. **Commity Go a Flutter rep** (`build_history.py`, `agentdata/history.py`). Malý commit, který mění jen `.go`/`.dart`, je hotová úloha: předmět commitu je zadání, text rodiče u každého hunku je to, co agent přečte (read), hunky jsou volání edit, nový soubor je write. `oldString` musí být v rodiči právě jednou. Do SFT jde jen commit, který neporuší pravidla evalu a při změně kódu přidá test s asercí. Commit s kódem i testem dá pár `tests-added`: rejected je stejný tah bez testových souborů. Repa eval úloh a vyloučené projekty se přeskočí celé.
+
+   ```
+   python3 data/build_history.py --dev-root <složka s repy> --tasks evals/tasks --out data/out --private data/config.private.json
+   ```
+
+   Výstup `sft_hist*.jsonl` a `dpo_hist*.jsonl` se před tréninkem připojí k `sft*.jsonl` a `dpo*.jsonl`.
+
+SFT trajektorie, která porušuje `go-errors-wrap`, `no-fmt-println` nebo `no-new-deps` (stejné kontroly jako eval, `agentdata/rules.py`), do SFT nejde. Vypnout jde přes `--no-rule-filter`.
 
 `synth_dpo.py` čte jen vyčištěné kandidáty a volá libovolný OpenAI-kompatibilní endpoint (vLLM na L40S). Odpověď, která neprojde kontrolou formátu, přeskočí a započítá, nehádá ji.
