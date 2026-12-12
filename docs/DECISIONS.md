@@ -32,3 +32,18 @@ Zadání: `DevConventions/Prompts/02-AGENTTUNE_PLAN.md`. Platí pravidla DevConv
 - **Data mizí.** Nejstarší přepis je z 25. 9. 2026 a `cleanupPeriodDays` není nastavené, takže Claude Code mazal přepisy starší než 30 dní. Bez změny nastavení přijdeme každý den o další. Viz `DATA_INVENTORY.md`.
 - Dat je málo: 91 sessions a 2 518 lidských turnů. Na SFT trajektorií to stačí jen na malý dataset; preferenční páry z oprav budou stovky, ne tisíce.
 - `go-errors-wrap` (z `shared/stacks/go.md`) porušují stávající commity ve všech Go repech, 382× na 161 commitech. Buď je pravidlo jen přání, nebo chybí vynucení. Rozhodnutí patří do DevConventions, ne sem.
+
+## Závěr UC27 (Olin, 12. 12. 2026): uzavřeno, adaptéry se nenasazují
+
+Čtyři kola QLoRA nad Qwen3-Coder-30B-A3B, v každém 25 úloh (dev i holdout), každý model jednou na úlohu. V buňce je počet prošlých úloh / počet porušení pravidel.
+
+| kolo | základní model | SFT | DPO |
+|---|---|---|---|
+| r3 | 10 / 31 | 7 / 40 | 6 / 32 |
+| r4 | 13 / 26 | 14 / 38 | 11 / 29 |
+| r5 | 12 / 26 | 12 / 39 | 13 / 27 |
+| r6 | 14 / 33 | 10 / 22 | 9 / 32 |
+
+- **Úspěšnost:** žádné kolo neprokázalo zlepšení. Základní model sám kolísá mezi 10 a 14 úlohami, takže rozdíl několika úloh v jednom běhu nic nedokazuje.
+- **Porušení pravidel:** SFT jich měl méně než základní model jen v r6, v r3 až r5 víc. V r6 se do SFT přidaly trajektorie z historie commitů (`data/build_history.py`). Jestli je zlepšení jejich zásluha, jeden běh neukáže.
+- **Kdyby se UC27 znovu otevřel:** nejdřív pustit každou úlohu aspoň 3× a porovnat průměry, teprve potom měnit data.
